@@ -132,6 +132,46 @@ Varsayılan ayarlar, `customConfig` parametresi ile derinlemesine birleştirileb
 
 Bu custom ayarlar, `ApiService` oluşturulurken varsayılan konfigürasyon ile MergeDeep yöntemiyle birleştirilir.
 
+## Örnek Request Konfigürasyon
+
+`ApiService.request` asenkron metodu kullanarak bu konfigürasyon ayarlarıyla isteğinizi özelleştirebilirsiniz.
+
+```javascript
+1. preventRedirect (boolean):
+   - Yanıt alındığında otomatik yönlendirmeyi engellemek için kullanılır.
+   - Örn: preventRedirect: true
+
+2. successRedirect (string):
+   - Başarılı (success) yanıt sonrası, sayfanın otomatik yönlendirilmesi için hedef URL.
+   - Örn: successRedirect: '/dashboard'
+
+3. errorRedirect (string):
+   - Hata (error) durumunda, otomatik yönlendirme yapılacak URL.
+   - Örn: errorRedirect: '/login'
+
+4. onSuccess (function):
+   - İstek başarılı olduğunda (handleSuccess) çağrılacak callback fonksiyonu.
+   - Parametre olarak response nesnesi alır.
+   - Örn:
+      onSuccess: (response) => {
+          console.log("İstek başarılı:", response);
+      }
+
+5. onError (function):
+   - İstek hata aldığında (handleError) çağrılacak callback fonksiyonu.
+   - Parametre olarak error nesnesi alır.
+   - Örn:
+      onError: (error) => {
+          console.error("Hata oluştu:", error);
+      }
+
+6. Token ile ilgili ayarlar:
+   - tokenKey / tokenName: Request öncesinde token eklenebilmesi için belirlenen anahtar.
+   - clearToken: Yanıttan sonra token'ın temizlenmesi isteniyorsa true değeri verilir.
+   - setTokenKey / setTokenName: Yanıt içerisindeki token bilgisinin hangi key altında saklanacağı tanımlanır.
+```
+Not: Belirtilen bu ayarlar, ApiService içindeki handleSuccess ve handleError metotlarında kontrol edilip, gerekli işlemler (başarı mesajı gösterme, yönlendirme, callback tetikleme vb.) gerçekleştirilmektedir.
+
 ## Kullanım Örnekleri
 
 Aşağıdaki örnekler, `ApiService` sınıfı ile yapılan bazı temel istek senaryolarını göstermektedir.
@@ -232,6 +272,32 @@ API yanıtı iç içe (nested) bir JSON yapıdaysa, dot notation kullanılarak t
     console.error('Giriş hatası:', error);
   });
 ```
+### 5. Callback Fonksiyonları
+
+`ApiService` sınıfı, API istekleri sonrasında özel işlemleri yürütmek için `onSuccess` ve `onError` callback fonksiyonlarını destekler. Bu özellik sayesinde, istek başarılı veya hata verdiğinde, isteğe özel ek davranışlar tanımlayabilirsiniz.
+
+**Örnek Kullanım:**
+
+```javascript
+apiService.request({
+  url: '/login',
+  method: 'POST',
+  data: {
+    email: 'admin@example.com',
+    password: 'password'
+  },
+  onSuccess: (response) => {
+    console.log("İstek başarılı:", response);
+    // Başarılı yanıt sonrası ek işlemler
+  },
+  onError: (error) => {
+    console.error("Hata oluştu:", error);
+    // Hata durumunda yapılacak işlemler
+  }
+});
+```
+
+Callback fonksiyonları, API isteğinizin tamamlanmasının ardından özel iş akışlarını tetikleyerek, uygulamanızın esnekliğini artırır.
 
 ## Ek Özellikler
 
