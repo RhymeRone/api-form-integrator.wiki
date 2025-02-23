@@ -1,40 +1,49 @@
 # API Form Integrator Wiki - Ana Sayfa
 
-API Form Integrator, API ile entegre çalışan formların yönetimini kolaylaştıran, esnek ve yapılandırılabilir bir pakettir. Proje, API isteklerinin yönetimi, token işlemleri, form validasyonu, güvenlik ayarları (CSRF, güvenlik header’ları, rate limiting) ve CLI desteği gibi gelişmiş özellikleri bir arada sunar.
-
 ---
 
 ## Proje Özeti
 
+API Form Integrator, modern web projelerinde formların API ile entegre çalışmasını, gelişmiş güvenlik önlemlerinin uygulanmasını, token yönetiminin otomatikleştirilmesini ve isteklerin merkezi yönetimini sağlayan esnek bir pakettir. Proje, aşağıdaki temel özellikleri sunar:
+
 - **API İstek Yönetimi:**  
-  Axios tabanlı yapılandırılmış istek gönderimi ile API çağrılarınızı merkezi bir yerden kontrol edebilirsiniz. İstek gönderilmeden önce gerekli header’lar (örn. Authorization, CSRF) otomatik eklenir.
+  Axios tabanlı yapılandırılmış istek gönderimi, otomatik header ekleme (Authorization, CSRF, güvenlik header’ları) ve hata/başarı yönetimi interceptors'ı.
 
 - **Token Yönetimi:**  
-  İstek öncesinde localStorage’dan alınan token, `tokenKey` veya `tokenName` üzerinden header’a eklenir. API yanıtında ise `setTokenName` (ya da `setTokenKey`) kullanılarak token kaydedilir ya da `clearToken: true` ile temizlenir.
+  İstek öncesinde `tokenKey` veya `tokenName` ile localStorage’dan token çekilip, HTTP isteğine eklenir. Yanıt sonrası ise `setTokenName` (veya `setTokenKey`) ile token kaydedilir ya da `clearToken: true` ile token temizlenir.
 
-- **Form Yönetimi ve Validasyon:**  
-  Dinamik form oluşturma, validasyon kuralları ve callback fonksiyonları (onSubmit, onSuccess, onError) ile formlarınızın işlemlerini özelleştirebilirsiniz.
+- **Form Tabanlı Entegrasyon:**  
+  FormFactory ve ilgili konfigürasyonlar sayesinde; callback fonksiyonları (onSubmit, onSuccess, onError), validasyon kuralları ve dinamik form üreteci desteği ile formlarınız API ile uyumlu şekilde çalışır.
 
 - **Güvenlik ve CSRF:**  
-  Projenin yapılandırma ayarlarında yer alan `security` ve `csrf` parametreleri sayesinde, istekleriniz otomatik olarak güvenlik header’ları ve CSRF token’ı içerir.
+  Proje, `security` ayarları ile XSS, CSP ve MIME kontrolleri sağlarken, `csrf` ayarları ile CSRF token’larını otomatik algılar ve ekler.
 
 - **Rate Limiting:**  
-  Belirlenen stratejiler (örn. token-bucket, fixed-window) ile API istek sınırlandırması uygulanarak sunucu yükü ve kötü niyetli istekler kontrol altına alınır.
+  `token-bucket` veya `fixed-window` stratejileriyle API isteklerinin sınırlandırılmasını ve kötü niyetli isteklerin engellenmesini mümkün kılar.
+
+- **Konfigürasyon Esnekliği & MergeDeep:**  
+  Varsayılan ayarlar, `default.config.js` dosyasında tanımlanır; custom konfigürasyonlar ise MergeDeep aracı ile derinlemesine birleştirilir.
 
 - **CLI Desteği:**  
-  `npx create-integrator` komutu ile proje dizininde otomatik olarak `integrator.config.js` şablonunu oluşturabilir, yapılandırma ayarlarınızı hızlıca başlatabilirsiniz.
+  `npx create-integrator` komutu sayesinde, proje dizininde otomatik yapılandırma dosyası (örneğin, `integrator.config.js`) oluşturularak hızlı başlangıç imkanı sunar.
+
+- **Dual Paket Desteği:**  
+  Hem CommonJS hem de ES Module formatında paketlenmiş yapısıyla geniş kullanım alanı sağlar.
+
+- **Test ve Hata Yönetimi:**  
+  Entegre test araçları ve global hata yönetimi sayesinde, projelerde sürümdaki güvenliği artırır.
 
 ---
 
 ## Kurulum
 
-API Form Integrator paketini npm üzerinden kolayca yükleyebilirsiniz:
+Paket npm üzerinden hızlıca kurulabilir:
 
 ```bash
 npm install api-form-integrator
 ```
 
-Paket yüklendikten sonra, `default.config.js` içindeki ayarları temel alarak, ihtiyacınıza göre custom konfigürasyonlar ekleyebilirsiniz.
+Kurulum sonrası CLI aracı ile custom konfigürasyonlar ekleyebilirsiniz.
 
 ---
 
@@ -42,63 +51,85 @@ Paket yüklendikten sonra, `default.config.js` içindeki ayarları temel alarak,
 
 ### Konfigürasyon
 
-- **API Ayarları:**  
-  `baseURL`, `headers` (örn. `Content-Type`, `Accept`), `timeout` gibi temel ayarlar;  
-  **Token İşlemleri:** `tokenKey`, `tokenName`, `setTokenName` / `clearToken` parametreleri;  
-  **Hata & Başarı Yönetimi:** `errors` ve `success` blokları ile hata mesajları, yönlendirme ayarları;  
-  **Güvenlik:** `security` ayarları ile XSS, CSP gibi header’lar;  
-  **CSRF Yönetimi:** `csrf` parametreleri (autoDetect, cookieName, headerName, refreshOnSubmit);  
-  **Rate Limiting:** İstek sayısının kontrolü için stratejiler ve limit ayarları.
+Varsayılan ayarlar `default.config.js` dosyasında tanımlıdır. Önemli konfigürasyon öğeleri:
+
+- **API Ayarları:**
+  - **baseURL:** API isteklerinin temel adresi (örn: `/api`).
+  - **headers:** `Content-Type`, `Accept` gibi varsayılan header’lar.
+  - **timeout:** İstek zaman aşımı (örn: 30000 ms).
+
+- **Token İşlemleri:**
+  - **tokenKey / tokenName:** İstek öncesinde token header eklemesi.
+  - **setTokenName / clearToken:** Yanıt sonrası token kaydetme veya temizleme işlemleri.
+
+- **Hata & Başarı Yönetimi:**
+  - **errors:** Hata durumlarına özel mesajlar, yönlendirme ve token temizleme.
+  - **success:** Başarılı isteklerde gösterilecek mesaj ve yönlendirme.
+
+- **Güvenlik:**
+  - **security:** XSS, CSP, MIME tipi kontrolleri için header’lar.
+  - **csrf:** Auto-detect, cookie ve header isimleri ve form submitlerde token yenileme.
+
+- **Rate Limiting:**
+  - **enabled, strategy, limits, headers:** İstek sınırlandırma ayarları.
 
 ### Dosya Yapısı
 
 - **`src/`**  
-  Kaynak kodları içeren ana dizin:
-  - **`services/api.service.js`**: API isteklerinin yönetildiği ana sınıf.
-  - **`managers/TokenManager.js`**: Token ekleme, kaydetme ve temizleme işlemlerini yöneten yönetici sınıf.
-  - **`config/`**: `default.config.js` dahil proje konfigürasyon ayarlarının bulunduğu yer.
-  - **`utils/mergeDeep.js`**: Derinlemesine konfigürasyon birleştirme işlemini gerçekleştiren yardımcı fonksiyon.
+  - **`services/api.service.js`** - API isteklerini yöneten temel sınıf.
+  - **`managers/TokenManager.js`** - Token ekleme/kontrol işlemleri.
+  - **`config/default.config.js`** - Varsayılan yapılandırma ayarları.
+  - **`utils/mergeDeep.js`** - Derinlemesine konfigürasyon birleştirme.
+  - **`forms/`** *(varsa)* - Form tabanlı entegrasyon ve FormFactory desteği.
 
-- **`dist/`**  
-  Derlenmiş dosyalar (ESM, CJS ve CDN dağıtım paketleri).
-
-- **`bin/`**  
-  CLI ile alakalı dosya ve komut dosyaları; örneğin, `create-integrator` komutu.
-
-- **`docs/`**  
-  Projenin kapsamlı dokümantasyonu ve kullanım örnekleri.
-
-- **`package.json` ve diğer yapılandırma dosyaları:**  
-  Proje bağımlılıkları, script'ler ve metadata bilgilerini içerir.
+- **`bin/`** - CLI scriptleri (ör. `create-integrator`).
+- **`docs/`** - Ek dokümantasyon ve kullanım rehberleri.
+- **`dist/`** - Derlenmiş paket dosyaları (CJS, ESM, CDN).
 
 ---
 
 ## CLI Entegrasyonu
 
-CLI desteği sayesinde, proje dizininizde otomatik konfigürasyon dosyası oluşturabilirsiniz. Terminal üzerinden çalıştırdığınızda:
+CLI aracı, kullanıcıların yapılandırma dosyasını kolayca oluşturmasını sağlar:
 
 ```bash
 npx create-integrator
 ```
 
-Bu komut, `resources/js/config/integrator.config.js` dosyasını oluşturacak ve örnek konfigürasyon şablonunu yerleştirecektir.
+Bu komut, projenizin kaynak dizininde örnek konfigürasyon şablonunu içeren dosyayı (ör. `integrator.config.js`) otomatik olarak oluşturur.
+
+---
+
+## Ek Araçlar ve Destek
+
+- **MergeDeep:**  
+  Custom konfigürasyonun varsayılan ayarlarla derinlemesine birleştirilmesini sağlar.
+
+- **Callback Fonksiyonları:**  
+  Form tabanlı entegrasyonda; `onSubmit`, `onSuccess` ve `onError` gibi callback’lerle istek öncesi ve sonrası işlemleri özelleştirebilirsiniz.
+
+- **Test Desteği:**  
+  Proje, test süreçlerini kolaylaştırmak için entegre test araçlarını ve örnek komutları (örn: `npm test`, `npm run test:coverage`) destekler.
+
+- **Sıkça Sorulan Sorular (SSS) ve Sorun Giderme:**  
+  Wiki içerisindeki ilgili bölümlerde, kullanıcıların en çok karşılaştığı sorunlar ve çözümleri yer almaktadır.
 
 ---
 
 ## Katkıda Bulunma ve Destek
 
-API Form Integrator, açık kaynaklı bir proje olup GitHub üzerinden geliştirilmektedir. Hata bildirimleri, özellik önerileri ve katkılar için [GitHub repository’si](https://github.com/RhymeRone/api-form-integrator) üzerinden pull request gönderebilirsiniz.
+API Form Integrator, açık kaynak kodlu bir projedir. Sorun bildirimleri, öneriler veya katkılar için lütfen [GitHub repository’si](https://github.com/RhymeRone/api-form-integrator) üzerinden pull request gönderin veya issue açın.
 
 ---
 
 ## Lisans
 
-Proje, [MIT Lisansı](https://opensource.org/licenses/MIT) altında lisanslanmıştır.
+Proje, [MIT Lisansı](https://opensource.org/licenses/MIT) kapsamında lisanslanmıştır.
 
 ---
 
 ## Sonuç
 
-API Form Integrator, API entegrasyonunu, form yönetimini ve gelişmiş güvenlik işlemlerini merkezileştiren modern bir çözümdür. Bu Wiki, projenin temel özelliklerini, kurulumu ve yapılandırmasını özetler; daha ayrıntılı bilgi için diğer Wiki sayfalarına göz atabilirsiniz.
+API Form Integrator, modern web uygulamalarında form ve API entegrasyonlarını yönetmek için kapsamlı ve modüler bir yapı sunar. Bu Wiki sayfası, projenin ana özelliklerini, dosya yapısını, konfigürasyon seçeneklerini ve ek entegrasyon araçlarını özetler. Daha detaylı kullanım rehberleri, örnekler ve SSS bölümleri için lütfen diğer Wiki sayfalarına göz atın.
 
 Hoş geldiniz, iyi çalışmalar!
