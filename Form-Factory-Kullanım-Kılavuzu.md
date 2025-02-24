@@ -72,7 +72,8 @@ Aşağıdaki örnekte, `FormFactory` kullanılarak basit bir giriş formu nasıl
   // DOM yüklendikten sonra form nesnesi başlatılıyor
   document.addEventListener('DOMContentLoaded', () => {
     // FormFactory kullanılarak dinamik form sınıfı oluşturuluyor
-    new FormFactory().createForm('LOGIN', { baseURL: 'https://custom-api-adresi.com' }, customLoginConfig);
+    const LoginForm = new FormFactory().createForm('LOGIN', { baseURL: 'https://custom-api-adresi.com' }, customLoginConfig);
+    const loginForm = new LoginForm();
   });
   ```
 
@@ -111,7 +112,8 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
   };
   
   document.addEventListener('DOMContentLoaded', () => {
-      new FormFactory().createForm('REGISTER', { baseURL: 'https://custom-api-adresi.com' }, customRegisterConfig);
+      const RegisterForm = new FormFactory().createForm('REGISTER', { baseURL: 'https://custom-api-adresi.com' }, customRegisterConfig);
+      const registerForm = new RegisterForm();
   });
   ```
 
@@ -144,7 +146,8 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
   };
   
   document.addEventListener('DOMContentLoaded', () => {
-    new FormFactory().createForm('CUSTOM', apiConfigOverride, customFormConfig);
+    const CustomForm = new FormFactory().createForm('CUSTOM', apiConfigOverride, customFormConfig);
+    const customForm = new CustomForm();
   });
   ```
 
