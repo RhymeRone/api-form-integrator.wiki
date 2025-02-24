@@ -1,212 +1,287 @@
-# Api Service Kullanım Kılavuzu
+# API Service Kullanım Kılavuzu 
 
-Bu doküman, `api.service.js` dosyasının kullanımını, konfigürasyon parametrelerinin işleyiş mantığını ve çeşitli örnek API istek senaryolarını açıklamaktadır. Tüm token ve güvenlik işlemleri arka planda otomatik olarak yapılır. Kullanıcı, yalnızca istek gönderirken gerekli parametreleri belirtmekle ilgilenir.
+Bu doküman, `ApiService` 'in güncellenmiş versiyonunun kullanımını, konfigürasyon parametrelerinin işleyiş mantığını, örnek API istek senaryolarını ve yapılandırmaları ayrıntılı olarak açıklar. Tüm token ve güvenlik işlemleri arka planda otomatik yapılır; siz yalnızca istek gönderirken gerekli parametreleri belirtirsiniz.
 
-## Genel Bakış
+---
 
-`ApiService` sınıfı, API isteklerini merkezi bir yapı altında yönetir. Aşağıdaki özellikler otomatik olarak uygulanır:
+## 1. Genel Bakış 
+
+`ApiService` sınıfı, API isteklerini merkezi bir yapı altında yönetir. Servis, aşağıdaki işlemleri otomatik olarak gerçekleştirir:
 
 - **Yetkilendirme (Authorization):**  
-  İstek öncesinde, `tokenName` veya `tokenKey` parametreleri ile belirtilen anahtar doğrultusunda localStorage’dan alınan token, isteğin HTTP header’ında `Authorization: Bearer {token}` olarak eklenir.
+  İstek öncesinde, `tokenName` veya `tokenKey` parametreleri ile belirtilen token, localStorage’dan alınarak HTTP header’da `Authorization: Bearer {token}` şeklinde eklenir.
 
-- **Token Kaydetme / Temizleme:**  
-  Yanıt alındığında, `setTokenName` (ya da `setTokenKey`) parametresi ile API yanıtındaki token değeri localStorage’a kaydedilir. Eğer `clearToken: true` olarak belirtilmişse token temizlenir.
+- **Token Yönetimi:**  
+  Yanıt alındıktan sonra, API yanıtındaki token bilgisi (nested JSON yapılarında dot notation desteğiyle) kaydedilir.  
+  `clearToken: true` parametresiyle yanıt sonrası token temizlenir.
 
 - **Güvenlik ve CSRF İşlemleri:**  
-  İstek gönderilmeden önce, `security` ve `csrf` ayarlarına göre ekstra header’lar otomatik eklenir.
+  - `security` ayarlarına göre ek güvenlik header’ları (örn: `X-XSS-Protection`, `Content-Security-Policy`, `X-Content-Type-Options`) istek header’a eklenir.  
+  - `csrf.autoDetect` true ise, belirtilen cookie (örn: `XSRF-TOKEN`) okunarak istek header’ına (`X-XSRF-TOKEN`) eklenir.
 
 - **Rate Limiting:**  
-  API istekleri, konfigürasyonda etkinleştirildiyse belirlenen istek limitlerine göre kontrol edilir.
+  `rateLimiting.enabled` aktifse, istekler belirlenen stratejiye (örn: `token-bucket` veya `fixed-window`) göre sınırlandırılır; limit aşıldığında istek reddedilir.
 
-- **Otomatik Yönlendirme (Redirect):**  
-  Yanıt sonrası, `success` veya `errors` konfigürasyonunda belirlenen yönlendirme adreslerine, `preventRedirect: false` ise otomatik olarak yönlendirme yapılır.
+- **Otomatik Yönlendirme ve Callback Fonksiyonları:**  
+  Yanıt sonrası, `preventRedirect` false ise tanımlı yönlendirme ve mesaj ayarları otomatik uygulanır.  
+  İstek esnasında tanımlanan `actions` nesnesinde yer alan `onSuccess` ve `onError` callback fonksiyonları, isteğe özel iş akışlarının gerçekleştirilmesini sağlar.
 
-## Konfigürasyon Parametreleri
+- **Konfigürasyon Birleştirme:**  
+  Varsayılan ayarlar, `default.config.js`’deki `APP_CONFIG.API` üzerinden sağlanır. `customConfig` parametresi ile gönderilen ayarlar, `MergeDeep` yöntemi ile derinlemesine birleştirilir.
 
-`api.service.js` dosyası, varsayılan ayarları `default.config.js` üzerinden alır. Aşağıda tüm önemli konfigürasyon parametrelerinin açıklamaları yer almaktadır:
+---
+
+## 2. Konfigürasyon Parametreleri
+
+### Temel Ayarlar
 
 - **baseURL:**  
-  API isteklerinin gönderileceği temel URL (örneğin, `/api`).
+  API isteklerinin gönderileceği temel URL (örn: `/api`).
 
 - **headers:**  
-  Tüm isteklerde gönderilecek varsayılan header bilgileri. Örnek:
-  - `Content-Type`: `application/json`
-  - `Accept`: `application/json`
+  Varsayılan header bilgileri (örnek:  
+  - `Content-Type: application/json`  
+  - `Accept: application/json`).
 
 - **timeout:**  
   İstek zaman aşımı süresi (milisaniye cinsinden, örn: 30000).
 
 - **sweetalert2:**  
-  Hata ve başarı mesajlarının SweetAlert2 kütüphanesi ile gösterilip gösterilmeyeceğini belirler.
+  Hata ve başarı mesajlarının SweetAlert2 kullanılarak gösterilip gösterilmeyeceğini belirler.
 
 - **preventRedirect:**  
-  Otomatik yönlendirmeyi (redirect) engellemek için kullanılır. Eğer `true` ise, hem başarılı hem de hata durumlarında yönlendirme yapılmaz.
+  Yanıt sonrası otomatik yönlendirmeyi engellemek için ayarlanır; istek bazında veya genel olarak kullanılabilir.
 
-- **tokenKey / tokenName:**  
-  İstek ve yanıt işlemlerinde token ile ilgili işlemler için kullanılacak anahtar isimleri. İstek öncesi `TokenManager.addAuthHeader(config)` bu parametreleri kontrol eder.
+### Token ve Güvenlik Ayarları
 
-- **errors:**  
-  Hata durumlarına özel ayarları içerir. Örneğin:
-  - `401`:  
-    - **redirect:** Hata durumunda yönlendirilecek sayfa (örn: `/login`)
-    - **clearToken:** `true` ise, token temizlenir.
-  - `500`:  
-    - **message:** Özel hata mesajı (örn: `'Sistem hatası oluştu'`).
+- **tokenKey**  
+  İstek öncesinde token eklemek için kullanılır. Token, HTTP header’da `Authorization: Bearer {token}` formatında gönderilir.
 
-- **success:**  
-  Başarılı yanıtlar için ayarlardır:
-  - **redirect:** Yanıt sonrası yönlendirme yapılacak sayfa (örn: `/dashboard`).
-  - **message:** Gösterilecek başarı mesajı (örn: `'İşlem başarılı!'`).
+- **tokenName**  
+  İstek öncesinde token kaydetmek / almak için kullanılır. Token, localStorage’da `data.token.tokenName` formatında saklanır.
+  Örnek: {"data.token": "1234567890"} şeklinde bir yanıt aldığınızda tokenName değerini "data.token" olarak giriniz. Bu değer, token değerinin saklandığı key'dir.
+  Daha sonra token değeri, `localStorage.getItem('data.token')` şeklinde alınır. tokenName girilmez ise varsayılan olarak "token" değeri kullanılır.
+
+- **clearToken:**  
+  Yanıt sonrası token’ın temizlenmesini sağlar.
 
 - **security:**  
-  Eğer `enableSecurityHeaders` true ise, tanımlı güvenlik header’ları (ör. `X-XSS-Protection`, `Content-Security-Policy`, `X-Content-Type-Options`) otomatik olarak istek header’larına eklenir.
+  - `enableSecurityHeaders`: Tanımlı güvenlik header’larının otomatik olarak eklenmesini sağlar.  
+  - `headers`: Ek güvenlik header bilgilerini içerir.
 
 - **csrf:**  
-  CSRF token yönetimi ayarları. Eğer `autoDetect` true ise, belirtilen cookie (örn: `XSRF-TOKEN`) okunarak istek header’ına (örn: `X-XSRF-TOKEN`) eklenir.  
-  Ayrıca, `refreshOnSubmit` form gönderimlerinde token’ın yenilenmesini sağlar.
+  - `autoDetect`: CSRF token’ını ilgili cookie’den otomatik olarak alır.  
+  - `cookieName`: Kullanılan CSRF cookie adı.  
+  - `headerName`: İstek header’ına eklenecek CSRF token adı.  
+  - `refreshOnSubmit`: Form gönderimi sırasında CSRF token’ın güncellenmesini sağlar.
+
+### Rate Limiting Ayarları
 
 - **rateLimiting:**  
-  API isteklerinin kontrol altında tutulabilmesi için kullanılan ayar.  
-  - **enabled:** İstek limitlerinin aktif olup olmadığını belirler.
-  - **strategy:** Limit kontrol stratejisi (`token-bucket` veya `fixed-window`).
-  - **limits:** İstek sınırları (örn: `perMinute` ve `perHour`).
-  - **headers:** İlgili rate limit bilgilerini isteğin header’larında göstermeye yarar.
+  - `enabled`: Rate limiting işlemlerinin aktif olup olmadığını belirler.  
+  - `strategy`: Kullanım stratejisi (örn: `token-bucket` veya `fixed-window`).  
+  - `limits`: İstek sınırlarını belirler (örn: `perMinute`, `perHour`).  
+  - `headers`: Rate limiting bilgilerini header’a eklemek için ayarları içerir.
 
-## Örnek Custom Konfigürasyon
+### Callback Ayarları
 
-Varsayılan ayarlar, `customConfig` parametresi ile derinlemesine birleştirilebilir. Örnek bir custom konfigürasyon ve kullanımı:
+- **endpoint:**  
+  API endpoint’i (örn: `/login`).
 
-```javascript
+- **method:**  
+  HTTP metodu (örn: `POST`, `GET`, `PUT`, `DELETE`).
 
-  import { ApiService } from 'api-form-integrator';
-  export const apiConfig = {
-    baseURL: 'https://api.example.com/v1',
-    timeout: 10000,
-    preventRedirect: true,
-    tokenKey: 'user_token',
-    security: {
-      enableSecurityHeaders: true,
-      headers: {
-        'X-Custom-Security': 'Enabled'
-      }
+- **actions:**  
+  İstek sırasında kullanılacak callback ve yönlendirme ayarları:  
+  - **onSubmit:** Form gönderilmeden önce çalışır.  
+  - **onSuccess:** API yanıtı başarılı olduğunda çalışır. Örnek:
+  ```javascript
+  onSuccess: (response) => {
+    console.log(response);
+    return true; // Varsayılan işlemlerin devamını sağlar.
+  }
+  ```
+  - **onError:** API hata aldığında çalışır. Örnek:
+  ```javascript
+  onError: (error) => {
+    console.error(error);
+    return true; // Varsayılan hata işlemlerini devreye sokar.
+  }
+  ```
+  - **success:**  
+    - `redirect`: Başarılı yanıt sonrası yönlendirilecek sayfa (örn: `/dashboard`).  
+    - `message`: Gösterilecek başarı mesajı.
+  - **error:**  
+    - `redirect`: Hata durumunda yönlendirme yapılacak URL (örn: `/login`).  
+    - `message`: Genel hata mesajı.  
+    - Hata kodlarına özel ayarlar (örn: `400`, `401`, `422`).
+
+---
+
+## 3. Örnek Custom Konfigürasyon
+
+Aşağıda, örnek bir custom konfigürasyon verilmiştir:
+
+  ```javascript
+  const customConfig = {
+    baseURL: '/api', // API'nin temel URL'i
+    headers: {
+      'Content-Type': 'application/json', // İçerik tipi
+      'Accept': 'application/json', // Kabul edilen içerik tipi
+      'X-CSRF-TOKEN': typeof document !== 'undefined' 
+       ? document.querySelector('meta[name="csrf-token"]')?.content
+       : process.env.CSRF_TOKEN // CSRF token'ının otomatik algılanması
     },
-    csrf: {
-      autoDetect: true,
-      cookieName: 'CUSTOM_CSRF_TOKEN',
-      headerName: 'X-CUSTOM-CSRF-TOKEN'
-    },
-    rateLimiting: {
-      enabled: true,
-      strategy: 'fixed-window',
-      limits: {
-        perMinute: 30,
-        perHour: 500
-      }
-    },
-    sweetalert2: false,
-    errors: {
-      401: {
-        redirect: '/custom-login',
-        clearToken: true
-      }
+    timeout: 30000, // İstek zaman aşımı (ms)
+    sweetalert2: true, // Sweetalert2 kullanımı
+    preventRedirect: false, // Yönlendirme engelleme
+    // tokenKey: 'token', // Token anahtarı (header'da token değeri), tokenName'e göre önceliklidir.
+    tokenName: 'token', // Token adı (localStorage'da token adı, dot notation desteği bulunmaktadır örneğin data.token.tokenName. tokenKey değeri girilirse bu alan gerekli değildir.)
+    // tokenName ne işe yarar? 
+    // tokenName değeri girildiğinde, token değeri localStorage'da data.token.tokenName şeklinde saklanır.
+    // tokenName değeri api yanıtında token ismidir. Yanıtta token ismi verilmişse bu değeri giriniz. 
+    // Örnek: {"data.token": "1234567890"} şeklinde bir yanıt aldığınızda tokenName değerini "data.token" olarak giriniz.
+    // tokenKey değeri girildiğinde, token değeri header'da Authorization: Bearer tokenKey değeri şeklinde saklanır.
+    errors: { // Hata durumları
+        // redirect: '/', // Hata durumunda yönlendirme
+        message: 'Bir hata oluştu', // Hata durumunda mesaj
+        401: {
+           message: 'Yetkisiz erişim',
+        },
+        500: {
+           message: 'Sistem hatası oluştu'
+        }
     },
     success: {
-      redirect: '/custom-dashboard',
-      message: 'Giriş başarılı!'
-    }
+      // redirect: '/', // Başarı durumunda yönlendirme
+         message: 'İşlem başarılı!' // Başarı durumunda mesaj
+    },
+    // Yeni: Güvenlik header'ları ayarları
+     security: { 
+      enableSecurityHeaders: true, // Güvenlik header'larını etkinleştir
+      headers: {
+                'X-XSS-Protection': '1; mode=block', // XSS saldırılarını engellemek için
+                'Content-Security-Policy': "default-src 'self'", // CSP ayarları
+                'X-Content-Type-Options': 'nosniff' // MIME türü kontrolünü engellemek için
+            }
+        },
+
+        // Yeni: CSRF Token otomatik yönetimi ayarları
+      csrf: {
+            autoDetect: true, // CSRF token'ını otomatik olarak algılamak için
+            cookieName: 'XSRF-TOKEN', // CSRF token'ının adı
+            headerName: 'X-XSRF-TOKEN', // CSRF token'ının header adı
+            refreshOnSubmit: true // Form gönderiminde CSRF token'ını yenilemek için
+        },
+
+        // Yeni: Rate limiting konfigürasyonu
+      rateLimiting: {
+            enabled: false, // Varsayılan kapalı; isteğe bağlı açılabilir
+            strategy: 'token-bucket', // Alternatif: 'fixed-window'
+            limits: {
+                perMinute: 60, // Her dakika 60 istek
+                perHour: 1000 // Her saat 1000 istek
+            },
+            headers: {
+                show: true, // Rate limit bilgilerini header'larda göstermek için
+                limit: 'X-RateLimit-Limit', // Maksimum istek sayısı
+                remaining: 'X-RateLimit-Remaining', // Kalan istek sayısı
+                reset: 'X-RateLimit-Reset' // Sıfırdan başlama zamanı
+            }
+        }
   };
+  ```
 
-  const apiService = new ApiService(customApiConfig);
+---
 
-   // Örnek API isteği:
-   async function fetchData() {
-       const response = await apiService.request({
-          url: '/data',
-          method: 'GET'
-        });
-     console.log('Veri:', response.data);
-   }
+## 4. Örnek Request Konfigürasyonu
 
-   fetchData();
-```
+`ApiService.request` metodu, yukarıdaki konfigürasyon parametrelerini kullanarak API isteğini gerçekleştirir. Aşağıdaki örnekte, custom konfigürasyonu ile ek istek ayarları birlikte kullanılmıştır:
 
-Bu custom ayarlar, `ApiService` oluşturulurken varsayılan konfigürasyon ile MergeDeep yöntemiyle birleştirilir.
+  ```javascript
+  import { ApiService } from 'api-form-integrator';
 
-## Örnek Request Konfigürasyon
+  const apiService = new ApiService(customConfig);
 
-`ApiService.request` asenkron metodu kullanarak bu konfigürasyon ayarlarıyla isteğinizi özelleştirebilirsiniz.
+  async function submitLoginForm() {
+    try {
+      const response = await apiService.request({
+         endpoint: '/login',                // API endpoint'i
+         method: 'POST',                    // HTTP methodu (GET, POST, PUT, DELETE, vs.)
+         preventRedirect: true,             // Başarılı istekten sonra yönlendirmeyi engeller
+         sweetalert2: true,                 // SweetAlert2 kullanımını etkinleştirir false ile console hataları gösterir.
+         // tokenKey: 'token',              // Token anahtarı (header'da token değeri), tokenName'e göre önceliklidir.
+         // tokenName: 'token',             // Token adı (localStorage'da token adı, dot notation desteği bulunmaktadır örneğin data.token.tokenName. tokenKey değeri girilirse bu alan gerekli değildir.)
+         // -> tokenName ne işe yarar? 
+         // -> tokenName değeri girildiğinde, token değeri localStorage'da data.token.tokenName şeklinde saklanır.
+         // -> tokenName değeri api yanıtında token ismidir. Yanıtta token ismi verilmişse bu değeri giriniz. 
+         // -> Örnek: {"data.token": "1234567890"} şeklinde bir yanıt aldığınızda tokenName değerini "data.token" olarak giriniz.
+         // -> tokenKey değeri girildiğinde, token değeri header'da Authorization: Bearer tokenKey değeri şeklinde saklanır.
+         // clearToken: true,               // İstek sonrası token temizleme, eğer true ise tokenName değeri varsa localStorage'da silinir.
+         actions: {
+           // onSuccess callback desteği: API başarılı yanıt verdiğinde çalışır.
+           onSuccess: (response) => { console.log(response); return true }, // true döndürürse default işlemler çalışır.
+           // onError callback desteği: API hata döndürdüğünde çalışır.
+           onError: (error) => { console.log(error); return true },        // false döndürürse default hata işlemleri çalışmaz.
+           success: {
+             redirect: '/dashboard',         // Yönlendirme yapılacak sayfa
+             message: 'Giriş başarılı!',     // Başarı mesajı
+           },
+           error: {
+             redirect: '/login',
+             message: 'Bir hata oluştu',     
+             400: {
+               message: 'Zaten giriş yapılmış', // 400 hatası için mesaj
+               redirect: '/dashboard',
+             },
+             401: {
+               message: 'Email veya şifre hatalı!', // 401 hatası için mesaj
+             },
+             422: {
+               message: 'Lütfen tüm alanları doldurun', // 422 hatası için mesaj
+             },
+           },
+         },
+  }
 
-```javascript
-1. preventRedirect (boolean):
-   - Yanıt alındığında otomatik yönlendirmeyi engellemek için kullanılır.
-   - Örn: preventRedirect: true
+  submitLoginForm();
+  ```
 
-2. successRedirect (string):
-   - Başarılı (success) yanıt sonrası, sayfanın otomatik yönlendirilmesi için hedef URL.
-   - Örn: successRedirect: '/dashboard'
+---
 
-3. errorRedirect (string):
-   - Hata (error) durumunda, otomatik yönlendirme yapılacak URL.
-   - Örn: errorRedirect: '/login'
+## 5. Kullanım Örnekleri
 
-4. onSuccess (function):
-   - İstek başarılı olduğunda (handleSuccess) çağrılacak callback fonksiyonu.
-   - Parametre olarak response nesnesi alır.
-   - Örn:
-      onSuccess: (response) => {
-          console.log("İstek başarılı:", response);
-      }
+### Basit GET İsteği
 
-5. onError (function):
-   - İstek hata aldığında (handleError) çağrılacak callback fonksiyonu.
-   - Parametre olarak error nesnesi alır.
-   - Örn:
-      onError: (error) => {
-          console.error("Hata oluştu:", error);
-      }
+LocalStorage’da saklanan token, istek öncesinde otomatik olarak header’a eklenir:
 
-6. Token ile ilgili ayarlar:
-   - tokenKey / tokenName: Request öncesinde token eklenebilmesi için belirlenen anahtar.
-   - clearToken: Yanıttan sonra token'ın temizlenmesi isteniyorsa true değeri verilir.
-   - setTokenKey / setTokenName: Yanıt içerisindeki token bilgisinin hangi key altında saklanacağı tanımlanır.
-```
-Not: Belirtilen bu ayarlar, ApiService içindeki handleSuccess ve handleError metotlarında kontrol edilip, gerekli işlemler (başarı mesajı gösterme, yönlendirme, callback tetikleme vb.) gerçekleştirilmektedir.
-
-## Kullanım Örnekleri
-
-Aşağıdaki örnekler, `ApiService` sınıfı ile yapılan bazı temel istek senaryolarını göstermektedir.
-
-### 1. Basit GET İsteği
-
-LocalStorage’da saklanan token, istek öncesinde otomatik olarak header’a eklenir.
-
-```javascript
+  ```javascript
   // localStorage'da saklanan token (örneğin: "user_token")
   localStorage.setItem('user_token', 'abc123');
 
-  import { ApiService } from 'api-form-integrator';
+  import ApiService from 'api-form-integrator';
 
   const apiService = new ApiService();
 
   apiService.request({
     url: '/profile',
     method: 'GET',
-    tokenName: 'user_token'  // İsteğe token eklemek için bu parametre kullanılır.
+    tokenName: 'user_token'
   })
-  .then(response => {
-    console.log('Profil bilgileri:', response.data);
-  })
-  .catch(error => {
-    console.error('Hata oluştu:', error);
-  });
-```
+    .then(response => {
+      console.log('Profil bilgileri:', response.data);
+    })
+    .catch(error => {
+      console.error('Hata oluştu:', error);
+    });
+  ```
 
-### 2. Giriş İşlemi (Login) ve Token Kaydetme
+### Giriş İşlemi (Login) ve Token Kaydetme
 
-Giriş işlemi sonrası, API yanıtındaki token değeri `setTokenName` parametresi ile otomatik olarak kaydedilir.
+API yanıtındaki token, yanıt sonrası ilgili parametre kullanılarak kaydedilir:
 
-```javascript
-  import { ApiService } from 'api-form-integrator';
+  ```javascript
+  import ApiService from 'api-form-integrator';
 
   const apiService = new ApiService();
 
@@ -214,46 +289,49 @@ Giriş işlemi sonrası, API yanıtındaki token değeri `setTokenName` parametr
     url: '/login',
     method: 'POST',
     data: { username: 'john', password: 'secret' },
-    // API yanıtındaki token bilgisi "user_token" alanında ise bu parametre sayesinde token kaydedilir.
-    setTokenName: 'user_token'
-  })
-  .then(response => {
-    console.log('Giriş başarılı, token kaydedildi:', response.data);
-  })
-  .catch(error => {
-    console.error('Giriş hatası:', error);
+    tokenName: 'user_token',
+    actions: {
+      success: {
+        message: 'Giriş başarılı!'
+      },
+      error: {
+        message: 'Giriş hatası'
+      }
+    }
   });
-```
+  ```
 
-### 3. Çıkış İşlemi (Logout) ve Token Temizleme
+### Çıkış İşlemi (Logout) ve Token Temizleme
 
-Logout işlemi sırasında, önceden saklanan token `clearToken: true` parametresi sayesinde temizlenir.
+Logout isteği sonrasında, `clearToken: true` kullanılarak token temizlenir:
 
-```javascript
-  import { ApiService } from 'api-form-integrator';
+  ```javascript
+  import ApiService from 'api-form-integrator';
 
   const apiService = new ApiService();
 
   apiService.request({
     url: '/logout',
     method: 'POST',
-    tokenName: 'user_token', // İsteğe token eklenmişse bu parametre üzerinden alınır.
-    clearToken: true       // Yanıt sonrası token temizleme işlemi gerçekleştirilir.
-  })
-  .then(response => {
-    console.log('Çıkış başarılı:', response.data);
-  })
-  .catch(error => {
-    console.error('Çıkış hatası:', error);
+    tokenName: 'user_token',
+    clearToken: true,
+    actions: {
+      success: {
+        message: 'Çıkış başarılı!'
+      },
+      error: {
+        message: 'Çıkış hatası'
+      }
+    }
   });
-```
+  ```
 
-### 4. İç İçe Yapıdan Token Kaydetme (Nested JSON)
+### İç İçe Yapıdan Token Kaydetme (Nested JSON)
 
-API yanıtı iç içe (nested) bir JSON yapıdaysa, dot notation kullanılarak token değeri kaydedilir.
+API yanıtı iç içe bir JSON yapısında token içeriyorsa, dot notation kullanılarak tanımlanır:
 
-```javascript
-  import { ApiService } from 'api-form-integrator';
+  ```javascript
+  import ApiService from 'api-form-integrator';
 
   const apiService = new ApiService();
 
@@ -261,59 +339,70 @@ API yanıtı iç içe (nested) bir JSON yapıdaysa, dot notation kullanılarak t
     url: '/login',
     method: 'POST',
     data: { username: 'john', password: 'secret' },
-    // Yanıt örneği: { "data": { "auth": { "access_token": "ghi789" } } }
-    // Token, dot notation ile "data.auth.access_token" üzerinden kaydedilir.
-    setTokenName: 'data.auth.access_token'
-  })
-  .then(response => {
-    console.log('Giriş başarılı, token kaydedildi:', response.data);
-  })
-  .catch(error => {
-    console.error('Giriş hatası:', error);
+    tokenName: 'data.auth.access_token',
+    actions: {
+      success: {
+        message: 'Giriş başarılı!'
+      },
+      error: {
+        message: 'Giriş hatası, tokenName değeri yanıtta bulunamadı.'
+      }
+    }
   });
-```
-### 5. Callback Fonksiyonları
+  ```
 
-`ApiService` sınıfı, API istekleri sonrasında özel işlemleri yürütmek için `onSuccess` ve `onError` callback fonksiyonlarını destekler. Bu özellik sayesinde, istek başarılı veya hata verdiğinde, isteğe özel ek davranışlar tanımlayabilirsiniz.
+### Callback Fonksiyonları ile Ek İş Akışları
 
-**Örnek Kullanım:**
+Callback fonksiyonları, API isteğinin sonucuna bağlı olarak özel iş akışlarını tanımlar:
 
-```javascript
-apiService.request({
-  url: '/login',
-  method: 'POST',
-  data: {
-    email: 'admin@example.com',
-    password: 'password'
-  },
-  onSuccess: (response) => {
-    console.log("İstek başarılı:", response);
-    // Başarılı yanıt sonrası ek işlemler
-  },
-  onError: (error) => {
-    console.error("Hata oluştu:", error);
-    // Hata durumunda yapılacak işlemler
-  }
-});
-```
+  ```javascript
+  apiService.request({
+    url: '/login',
+    method: 'POST',
+    data: {
+      email: 'admin@example.com',
+      password: 'password'
+    },
+    onSuccess: (response) => {
+      console.log("İstek başarılı:", response);
+      // İsteğe özel ek işlemler
+    },
+    onError: (error) => {
+      console.error("Hata oluştu:", error);
+      // Hata durumunda yapılacak ek işlemler
+    }
+  });
+  ```
 
-Callback fonksiyonları, API isteğinizin tamamlanmasının ardından özel iş akışlarını tetikleyerek, uygulamanızın esnekliğini artırır.
+---
 
-## Ek Özellikler
+## 6. Ek Özellikler
 
 - **Rate Limiting:**  
-  API isteği gönderilmeden önce, `rateLimiting` ayarlarında tanımlanan stratejiye göre (örn: `token-bucket` veya `fixed-window`) istek limiti kontrol edilir. Limit aşıldığında, istek reddedilir.
+  API istekleri, `rateLimiting` ayarlarına göre belirlenen stratejiye (örn: `token-bucket` veya `fixed-window`) göre sınırlandırılır; limit aşıldığında istek reddedilir.
 
-- **Güvenlik Header’ları ve CSRF Yönetimi:**  
-  İstek öncesinde, `security.enableSecurityHeaders` true ise tanımlı güvenlik header’ları;  
-  `csrf.autoDetect` true olduğunda ise CSRF token ilgili cookie’den okunarak istek header’ına eklenir.
+- **Güvenlik & CSRF Yönetimi:**  
+  `security.enableSecurityHeaders` ve `csrf.autoDetect` ayarları etkinse, istek gönderilmeden önce otomatik olarak ek header’lar eklenir.
 
-## Özet
+---
 
-`ApiService` sınıfı, API ile etkileşimi kolaylaştırmak için tüm istek yönetimi işlemlerini merkezi ve otomatik bir yapı altında sunar.  
-- **Token İşlemleri:** İstek öncesinde token header’a eklenir, yanıt sonrası ise `setTokenName` veya `clearToken` parametreleri ile token kaydedilir veya temizlenir.
-- **Güvenlik:** Ek güvenlik header’ları ve CSRF yönetimi otomatik olarak uygulanır.
-- **Yönlendirme:** Yanıt başarılı veya hata durumunda, `success` ve `errors` ayarlarına göre otomatik yönlendirme yapılır; `preventRedirect` true ise bu yönlendirme engellenir.
-- **Rate Limiting:** API istek sayıları, belirlenen limitlere göre kontrol edilir.
+## 7. Özet
 
-Bu kılavuzda yer alan örnekler ve açıklamalar, `ApiService` kullanırken ihtiyaç duyabileceğiniz tüm temel bilgileri kapsamaktadır.
+`ApiService`, aşağıdaki temel özellikleri sunar:
+
+- **Token İşlemleri:**  
+  İstek öncesinde token HTTP header’a eklenir; yanıt sonrası token kaydetme veya temizleme işlemleri otomatik gerçekleştirilir.
+
+- **Güvenlik:**  
+  Ek güvenlik header’ları ve CSRF yönetimi ile istekler koruma altına alınır.
+
+- **Yönlendirme:**  
+  Yanıtlar, `preventRedirect`, `actions.success` ve `actions.error` ayarlarına bağlı olarak otomatik veya manuel yönlendirilir.
+
+- **Callback Fonksiyonları:**  
+  `onSuccess` ve `onError` fonksiyonları, istek sonrası özel iş akışlarını tanımlamanıza olanak sağlar.
+
+- **Rate Limiting:**  
+  Belirlenen limitler, API isteklerini kontrol altında tutarak aşırı istek gönderimini engeller.
+
+Bu kılavuz, `ApiService`'in güncellenmiş versiyonunu kullanırken ihtiyaç duyabileceğiniz tüm bilgileri, örnek yapılandırmaları ve kullanım senaryolarını kapsamaktadır.
