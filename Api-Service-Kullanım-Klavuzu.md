@@ -114,7 +114,8 @@ Bu doküman, `ApiService` 'in güncellenmiş versiyonunun kullanımını, konfig
   - **errors:**  
     - `redirect`: Hata durumunda yönlendirme yapılacak URL (örn: `/login`).  
     - `message`: Genel hata mesajı.  
-    - Hata kodlarına özel ayarlar (örn: `400`, `401`, `422`).
+    - Hata kodlarına özel ayarlar (örn: `400`, `401`, `422`) 
+    - `redirect` ve `message` hata kodlarına özel olarak tanımlanabilir.
 
 ---
 
@@ -146,7 +147,8 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
         // redirect: '/', // Hata durumunda yönlendirme
         message: 'Bir hata oluştu', // Hata durumunda mesaj
         401: {
-           message: 'Yetkisiz erişim',
+           redirect: '/login',
+           message: 'Yetkisiz erişim'
         },
         500: {
            message: 'Sistem hatası oluştu'
@@ -295,6 +297,7 @@ API yanıtındaki token, yanıt sonrası ilgili parametre kullanılarak kaydedil
         message: 'Giriş başarılı!'
       },
       errors: {
+        redirect: "/"
         message: 'Giriş hatası'
       }
     }
@@ -320,6 +323,7 @@ Logout isteği sonrasında, `clearToken: true` kullanılarak token temizlenir:
         message: 'Çıkış başarılı!'
       },
       errors: {
+        redirect: '/dashboard',
         message: 'Çıkış hatası'
       }
     }
@@ -345,6 +349,7 @@ API yanıtı iç içe bir JSON yapısında token içeriyorsa, dot notation kulla
         message: 'Giriş başarılı!'
       },
       errors: {
+        redirect: '/homepage',
         message: 'Giriş hatası, tokenName değeri yanıtta bulunamadı.'
       }
     }
