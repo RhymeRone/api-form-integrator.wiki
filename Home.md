@@ -10,7 +10,7 @@ API Form Integrator, modern web projelerinde formların API ile entegre çalış
   Axios tabanlı yapılandırılmış istek gönderimi, otomatik header ekleme (Authorization, CSRF, güvenlik header’ları) ve hata/başarı yönetimi interceptors'ı.
 
 - **Token Yönetimi:**  
-  İstek öncesinde `tokenKey` veya `tokenName` ile localStorage’dan token çekilip, HTTP isteğine eklenir. Yanıt sonrası ise `setTokenName` (veya `setTokenKey`) ile token kaydedilir ya da `clearToken: true` ile token temizlenir.
+  İstek öncesinde `tokenKey` veya `tokenName` ile localStorage’dan token çekilip, HTTP isteğine eklenir. Yanıt sonrası ise `tokenName`) ile token kaydedilir ya da `clearToken: true` ile token temizlenir.
 
 - **Form Tabanlı Entegrasyon:**  
   FormFactory ve ilgili konfigürasyonlar sayesinde; callback fonksiyonları (onSubmit, onSuccess, onError), validasyon kuralları ve dinamik form üreteci desteği ile formlarınız API ile uyumlu şekilde çalışır.
@@ -60,7 +60,7 @@ Varsayılan ayarlar `default.config.js` dosyasında tanımlıdır. Önemli konfi
 
 - **Token İşlemleri:**
   - **tokenKey / tokenName:** İstek öncesinde token header eklemesi.
-  - **setTokenName / clearToken:** Yanıt sonrası token kaydetme veya temizleme işlemleri.
+  - **tokenName / clearToken:** Yanıt sonrası token kaydetme veya temizleme işlemleri.
 
 - **Hata & Başarı Yönetimi:**
   - **errors:** Hata durumlarına özel mesajlar, yönlendirme ve token temizleme.
