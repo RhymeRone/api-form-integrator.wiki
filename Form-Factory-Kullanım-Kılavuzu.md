@@ -62,7 +62,7 @@ Aşağıdaki örnekte, `FormFactory` kullanılarak basit bir giriş formu nasıl
         redirect: '/dashboard',
         message: 'Giriş başarılı!'
       },
-      error: {
+      errors: {
         redirect: '/login',
         401: { message: 'Yetkisiz işlem' }
       }
