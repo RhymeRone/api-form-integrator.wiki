@@ -109,9 +109,11 @@ Bu doküman, `ApiService` 'in güncellenmiş versiyonunun kullanımını, konfig
   }
   ```
   - **success:**  
+    - `preventRedirect`: İstek durumunda yönlendirme engelleme
     - `redirect`: Başarılı yanıt sonrası yönlendirilecek sayfa (örn: `/dashboard`).  
     - `message`: Gösterilecek başarı mesajı.
   - **errors:**  
+    - `preventRedirect`: İstek durumunda yönlendirme engelleme
     - `redirect`: Hata durumunda yönlendirme yapılacak URL (örn: `/login`).  
     - `message`: Genel hata mesajı.  
     - Hata kodlarına özel ayarlar (örn: `400`, `401`, `422`) 
@@ -144,6 +146,7 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
     // Örnek: {"data.token": "1234567890"} şeklinde bir yanıt aldığınızda tokenName değerini "data.token" olarak giriniz.
     // tokenKey değeri girildiğinde, token değeri header'da Authorization: Bearer tokenKey değeri şeklinde saklanır.
     errors: { // Hata durumları
+        preventRedirect: false // İstek durumunda yönlendirme engelleme
         // redirect: '/', // Hata durumunda yönlendirme
         message: 'Bir hata oluştu', // Hata durumunda mesaj
         401: {
@@ -155,6 +158,7 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
         }
     },
     success: {
+         preventRedirect: false // İstek durumunda yönlendirme engelleme
       // redirect: '/', // Başarı durumunda yönlendirme
          message: 'İşlem başarılı!' // Başarı durumunda mesaj
     },
@@ -226,10 +230,12 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
            // onError callback desteği: API hata döndürdüğünde çalışır.
            onError: (error) => { console.log(error); return true },        // false döndürürse default hata işlemleri çalışmaz.
            success: {
+             preventRedirect: false // İstek durumunda yönlendirme engelleme
              redirect: '/dashboard',         // Yönlendirme yapılacak sayfa
              message: 'Giriş başarılı!',     // Başarı mesajı
            },
            errors: {
+             preventRedirect: false // İstek durumunda yönlendirme engelleme
              redirect: '/login',
              message: 'Bir hata oluştu',     
              400: {
