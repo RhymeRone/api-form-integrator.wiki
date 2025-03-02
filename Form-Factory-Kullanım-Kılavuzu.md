@@ -91,6 +91,8 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
     selector: '#registerForm',
     endpoint: '/register',
     method: 'POST',
+    // Ayrıca tüm axios ayarlarını (url, timeout, headers, vs.) buraya da ekleyebilirsiniz 
+    useFormData: false, // Form verilerini FormData olarak göndermeye zorlar.
     fields: {
       username: { rules: ['required', 'min:3'] },
       email: { rules: ['required', 'email'] },
@@ -140,6 +142,8 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
   const customFormConfig = {
     selector: '#customForm',
     endpoint: '/custom-endpoint',
+    // Ayrıca tüm axios ayarlarını (url, timeout, headers, vs.) buraya da ekleyebilirsiniz 
+    useFormData: false, // Form verilerini FormData olarak göndermeye zorlar.
     method: 'PUT',
     fields: {
       field1: { rules: ['required'] }
