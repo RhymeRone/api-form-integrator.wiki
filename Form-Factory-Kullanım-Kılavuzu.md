@@ -47,10 +47,10 @@ Aşağıdaki örnekte, `FormFactory` kullanılarak basit bir giriş formu nasıl
       password: { rules: ['required', 'min:6'] }
     },
     actions: {
-      onSubmit: (formData) => {
-        // Form verileri gönderilmeden önce işlenebilir.
+      onSubmit: (formData,config) => {
+        // Form ve konfigürasyon verileri gönderilmeden önce işlenebilir.
         console.log("Gönderilmeden önce form verileri:", formData);
-        return formData;
+        console.log("Gönderilmeden önce config verileri:", config);
       },
       onSuccess: (response) => {
         console.log("Giriş başarılı!", response);
@@ -99,9 +99,9 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
       password: { rules: ['required', 'min:8'] }
     },
     actions: {
-      onSubmit: (formData) => {
+      onSubmit: (formData,config) => {
         console.log("Kayıt formu gönderilmeden önce:", formData);
-        return formData;
+        console.log("Kayıt formu gönderilmeden önce:", config);
       },
       onSuccess: (response) => {
         console.log("Kayıt başarılı!", response);
