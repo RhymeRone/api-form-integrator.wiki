@@ -52,6 +52,9 @@ Bu doküman, `ApiService` 'in güncellenmiş versiyonunun kullanımını, konfig
 - **preventRedirect:**  
   Yanıt sonrası otomatik yönlendirmeyi engellemek için ayarlanır; istek bazında veya genel olarak kullanılabilir.
 
+- **disableNotifications:** 
+  True yapılırsa tüm bildirimleri devre dışı bırakır.(sweetalert ve console)
+
 ### Token ve Güvenlik Ayarları
 
 - **tokenKey**  
@@ -137,6 +140,7 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
     },
     timeout: 30000, // İstek zaman aşımı (ms)
     sweetalert2: true, // Sweetalert2 kullanımı
+    disableNotifications: false, // True yapılırsa tüm bildirimleri devre dışı bırakır.(sweetalert ve console)
     preventRedirect: false, // Yönlendirme engelleme
     // tokenKey: 'token', // Token anahtarı (header'da token değeri), tokenName'e göre önceliklidir.
     tokenName: 'token', // Token adı (localStorage'da token adı, dot notation desteği bulunmaktadır örneğin data.token.tokenName. tokenKey değeri girilirse bu alan gerekli değildir.)
@@ -216,6 +220,7 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
          method: 'POST',                    // HTTP methodu (GET, POST, PUT, DELETE, vs.)
          preventRedirect: true,             // Başarılı istekten sonra yönlendirmeyi engeller
          sweetalert2: true,                 // SweetAlert2 kullanımını etkinleştirir false ile console hataları gösterir.
+         disableNotifications: false,       // True yapılırsa tüm bildirimleri devre dışı bırakır.(sweetalert ve console)
          // tokenKey: 'token',              // Token anahtarı (header'da token değeri), tokenName'e göre önceliklidir.
          // tokenName: 'token',             // Token adı (localStorage'da token adı, dot notation desteği bulunmaktadır örneğin data.token.tokenName. tokenKey değeri girilirse bu alan gerekli değildir.)
          // -> tokenName ne işe yarar? 
