@@ -227,7 +227,7 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
     // tokenName değeri api yanıtında token ismidir. Yanıtta token ismi verilmişse bu değeri giriniz. 
     // Örnek: {"data.token": "1234567890"} şeklinde bir yanıt aldığınızda tokenName değerini "data.token" olarak giriniz.
     // tokenKey değeri girildiğinde, token değeri header'da Authorization: Bearer tokenKey değeri şeklinde saklanır.
-       showConfirm: { // Kullanıcıdan onay ister.
+    showConfirm: { // Kullanıcıdan onay ister.
          enabled: false, // Varsayılan olarak devre dışı
          title: 'İşlemi Onaylayın',
          text: 'Bu işlemi gerçekleştirmek istediğinize emin misiniz?',
