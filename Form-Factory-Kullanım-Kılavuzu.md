@@ -93,6 +93,7 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
     method: 'POST',
     // Ayrıca tüm axios ayarlarını (url, timeout, headers, vs.) buraya da ekleyebilirsiniz 
     useFormData: false, // Form verilerini FormData olarak göndermeye zorlar.
+    disableNotifications: false, // True yapılırsa tüm bildirimleri devre dışı bırakır.(sweetalert ve console)
     fields: {
       username: { rules: ['required', 'min:3'] },
       email: { rules: ['required', 'email'] },
@@ -144,6 +145,7 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
     endpoint: '/custom-endpoint',
     // Ayrıca tüm axios ayarlarını (url, timeout, headers, vs.) buraya da ekleyebilirsiniz 
     useFormData: false, // Form verilerini FormData olarak göndermeye zorlar.
+    disableNotifications: false, // True yapılırsa tüm bildirimleri devre dışı bırakır.(sweetalert ve console)
     method: 'PUT',
     fields: {
       field1: { rules: ['required'] }
