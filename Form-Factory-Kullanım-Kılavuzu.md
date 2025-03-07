@@ -146,6 +146,16 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
     // Ayrıca tüm axios ayarlarını (url, timeout, headers, vs.) buraya da ekleyebilirsiniz 
     useFormData: false, // Form verilerini FormData olarak göndermeye zorlar.
     disableNotifications: false, // True yapılırsa tüm bildirimleri devre dışı bırakır.(sweetalert ve console)
+    showConfirm: { // Kullanıcıdan onay ister.
+         enabled: false, // Varsayılan olarak devre dışı
+         title: 'İşlemi Onaylayın',
+         text: 'Bu işlemi gerçekleştirmek istediğinize emin misiniz?',
+         icon: 'question',
+         confirmButtonText: 'Evet, Onayla',
+         cancelButtonText: 'İptal',
+         confirmButtonColor: '#3085d6',
+         cancelButtonColor: '#d33'
+    },
     method: 'PUT',
     fields: {
       field1: { rules: ['required'] }
@@ -165,7 +175,83 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
   `APP_CONFIG.UI.validation.messages` üzerinden validasyon mesajlarını proje ihtiyaçlarınıza göre özelleştirebilirsiniz. Bu, her alan için döndürülen hata mesajlarının içeriğini değiştirecektir.
 
 ---
+### showConfirm Özelliği - ✨ Yeni Özellik 
 
+`showConfirm` özelliği, API istekleri gerçekleştirilmeden önce kullanıcıdan onay almanızı sağlar. Silme, ödeme veya kritik değişiklikler öncesinde kullanıcıya "Emin misiniz?" diyaloğu gösterir.
+
+#### Kullanım
+
+#### API İsteğinde:
+
+  ```javascript
+  apiService.request({
+    url: '/users/123',
+    method: 'DELETE',
+    showConfirm: {
+      enabled: true,
+      title: 'Kullanıcı Silme',
+      text: 'Bu kullanıcıyı silmek istediğinize emin misiniz?',
+      icon: 'warning',
+      confirmButtonText: 'Evet, Sil',
+      cancelButtonText: 'İptal',
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33'
+    }
+  });
+  ```
+
+#### Form Konfigürasyonunda:
+
+  ```javascript
+  FORMS: {
+    DELETE_USER: {
+      selector: '#deleteUserForm',
+      endpoint: '/users/delete',
+      method: 'DELETE',
+      showConfirm: {
+        enabled: true,
+        title: 'Kullanıcıyı Sil',
+        text: 'Bu işlem geri alınamaz!',
+        icon: 'warning',
+        confirmButtonText: 'Evet, Sil',
+        cancelButtonText: 'İptal',
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33'
+      }
+    }
+  }
+  ```
+
+#### Konfigürasyon Seçenekleri
+
+| Seçenek | Tip | Varsayılan | Açıklama |
+|---------|-----|------------|----------|
+| `enabled` | Boolean | `false` | Onay mekanizmasını etkinleştirir |
+| `title` | String | `'İşlemi Onaylayın'` | Diyaloğun başlığı |
+| `text` | String | `'Emin misiniz?'` | Diyaloğun mesajı |
+| `icon` | String | `'question'` | İkon tipi (`'warning'`, `'question'`, vb.) |
+| `confirmButtonText` | String | `'Evet'` | Onay butonu metni |
+| `cancelButtonText` | String | `'İptal'` | İptal butonu metni |
+| `confirmButtonColor` | String | `'#3085d6'` | Onay butonu rengi |
+| `cancelButtonColor` | String | `'#d33'` | İptal butonu rengi |
+
+#### İptal Edilme Durumu
+
+Kullanıcı diyaloğu iptal ettiğinde, istek gerçekleştirilmez ve özel bir hata fırlatılır:
+
+  ```javascript
+  try {
+    await apiService.request({
+      url: '/users/123',
+      method: 'DELETE',
+      showConfirm: { enabled: true }
+    });
+  } catch (error) {
+    if (error.userCancelled) { // Kullanıcı diyaloğu iptal ettiğinde true döner.
+      console.log('Kullanıcı işlemi iptal etti');
+    }
+  }
+  ```
 
 ### Validasyon Mesajları Konfigürasyonu (APP_CONFIG.UI.VALIDATION.MESSAGES) - ✨ Yeni Özellik 
 
