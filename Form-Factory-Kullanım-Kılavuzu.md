@@ -336,6 +336,80 @@ API Form Integrator aşağıdaki validasyon kurallarını destekler ve her biri 
 - `mimes:ext1,ext2`: Belirli dosya uzantıları
 - `dimensions:params`: Resim boyutları kontrolü
 
+### FormFactory ile getData Kullanımı
+
+#### Temel Kullanım
+
+  ```javascript
+  // Form yapılandırması
+  const formConfig = {
+    key: 'USER_EDIT_FORM',
+    selector: '#userEditForm',
+    getData: {
+      endpoint: '/api/users/{id}',
+      autoFill: true,
+      params: { id: 5 },
+      onSuccess: (data) => {
+        console.log('Veriler yüklendi:', data);
+        document.querySelector('.loading').style.display = 'none';
+      },
+      onError: (error) => {
+        console.error('Hata:', error);
+        document.querySelector('.error').style.display = 'block';
+      },
+      mapping: {
+        'name': 'name',
+        'email': 'email',
+        'profile_image': {
+          selector: '#profileImage',
+          attribute: 'src'
+        },
+        '*': true // Diğer alanları otomatik eşleştir
+      }
+    }
+  };
+
+  // FormFactory ile formu oluştur
+  const userForm = window.integrator.createForm(formConfig);
+  ```
+
+#### Manuel Veri Yükleme
+
+  ```javascript
+  // Form oluşturma
+  const userForm = window.integrator.createForm({
+    key: 'USER_FORM',
+    selector: '#userForm',
+    getData: {
+      endpoint: '/api/users/{id}',
+      autoFill: false // Otomatik yükleme kapalı
+    }
+  });
+
+  // Butona tıklandığında veri yükleme
+  document.getElementById('loadBtn').addEventListener('click', () => {
+    const userId = document.getElementById('userId').value;
+    
+    // Form nesnesinden doğrudan yükleme
+    userForm.loadFormData({
+      params: { id: userId },
+      onSuccess: (data) => alert('Yüklendi')
+    });
+    
+    // VEYA integrator API'si üzerinden
+    window.integrator.loadFormData('USER_FORM', {
+      params: { id: userId }
+    });
+  });
+  ```
+
+#### Önemli Notlar
+
+- `onSuccess` ve `onError` callback'leri hem form yapılandırmasında hem de `loadFormData` çağrısında kullanılabilir
+- `autoFill: true` ile form oluşturulduğunda otomatik veri yüklenir
+- FormFactory ile oluşturulan formlara `window.integrator.getForm('FORM_KEY')` ile erişilebilir
+- Veri yükleme işlemi form oluşturulduktan sonra manuel olarak da tetiklenebilir
+
 ## 5. Sonuç
 
 `FormFactory` modülü, form tabanlı API entegrasyonlarını kolay, esnek ve dinamik bir şekilde gerçekleştirmenizi sağlar. Kullanıcı tarafından sağlanan konfigürasyonlar ile varsayılan ayarların merge edilmesi sayesinde, projenize özgü formları hızlıca yapılandırabilir, validasyon ve API iş akışlarını merkezi bir şekilde yönetebilirsiniz.
