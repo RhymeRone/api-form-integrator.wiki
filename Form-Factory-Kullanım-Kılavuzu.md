@@ -336,7 +336,7 @@ API Form Integrator aşağıdaki validasyon kurallarını destekler ve her biri 
 - `mimes:ext1,ext2`: Belirli dosya uzantıları
 - `dimensions:params`: Resim boyutları kontrolü
 
-### FormFactory ile getData Kullanımı
+### FormFactory ile getData Kullanımı  - ✨ Yeni Özellik 
 
 #### Temel Kullanım
 
