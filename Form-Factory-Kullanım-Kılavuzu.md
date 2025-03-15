@@ -59,11 +59,15 @@ Aşağıdaki örnekte, `FormFactory` kullanılarak basit bir giriş formu nasıl
         console.error("Giriş hatası", error);
       },
       success: {
+        timer: 2000, // Hata durumunda bildirim süresi
+        showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
         preventRedirect: false // İstek durumunda yönlendirme engelleme
         redirect: '/dashboard',
         message: 'Giriş başarılı!'
       },
       errors: {
+        timer: 2000, // Hata durumunda bildirim süresi
+        showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
         preventRedirect: false // İstek durumunda yönlendirme engelleme
         redirect: '/login',
         401: { message: 'Yetkisiz işlem', redirect: '/dashboard' }
@@ -111,6 +115,8 @@ Aşağıda, kayıt işlemi için örnek bir form oluşturma süreci gösterilmi�
         console.error("Kayıt hatası", error);
       },
       success: {
+        timer: 2000, // Hata durumunda bildirim süresi
+        showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
         preventRedirect: false // İstek durumunda yönlendirme engelleme
         redirect: '/welcome',
         message: 'Kayıt başarılı!'
