@@ -112,10 +112,14 @@ Bu doküman, `ApiService` 'in güncellenmiş versiyonunun kullanımını, konfig
   }
   ```
   - **success:**  
+    - `timer`: Hata durumunda bildirim süresi
+    - `showConfirmButton`: Hata durumunda bildirim butonu gösterimi
     - `preventRedirect`: İstek durumunda yönlendirme engelleme
     - `redirect`: Başarılı yanıt sonrası yönlendirilecek sayfa (örn: `/dashboard`).  
     - `message`: Gösterilecek başarı mesajı.
   - **errors:**  
+    - `timer`: Hata durumunda bildirim süresi
+    - `showConfirmButton`: Hata durumunda bildirim butonu gösterimi
     - `preventRedirect`: İstek durumunda yönlendirme engelleme
     - `redirect`: Hata durumunda yönlendirme yapılacak URL (örn: `/login`).  
     - `message`: Genel hata mesajı.  
@@ -238,6 +242,8 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
          cancelButtonColor: '#d33'
      },
     errors: { // Hata durumları
+        timer: 2000, // Hata durumunda bildirim süresi
+        showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
         preventRedirect: false // İstek durumunda yönlendirme engelleme
         // redirect: '/', // Hata durumunda yönlendirme
         message: 'Bir hata oluştu', // Hata durumunda mesaj
@@ -250,6 +256,8 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
         }
     },
     success: {
+         timer: 2000, // Hata durumunda bildirim süresi
+         showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
          preventRedirect: false // İstek durumunda yönlendirme engelleme
       // redirect: '/', // Başarı durumunda yönlendirme
          message: 'İşlem başarılı!' // Başarı durumunda mesaj
@@ -323,11 +331,15 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
            // onError callback desteği: API hata döndürdüğünde çalışır.
            onError: (error) => { console.log(error); return true },        // false döndürürse default hata işlemleri çalışmaz.
            success: {
+             timer: 2000, // Hata durumunda bildirim süresi
+             showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
              preventRedirect: false // İstek durumunda yönlendirme engelleme
              redirect: '/dashboard',         // Yönlendirme yapılacak sayfa
              message: 'Giriş başarılı!',     // Başarı mesajı
            },
            errors: {
+             timer: 2000, // Hata durumunda bildirim süresi
+             showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
              preventRedirect: false // İstek durumunda yönlendirme engelleme
              redirect: '/login',
              message: 'Bir hata oluştu',     
