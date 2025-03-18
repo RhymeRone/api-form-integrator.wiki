@@ -125,7 +125,8 @@ Bu doküman, `ApiService` 'in güncellenmiş versiyonunun kullanımını, konfig
     - `message`: Genel hata mesajı.  
     - Hata kodlarına özel ayarlar (örn: `400`, `401`, `422`) 
     - `redirect` ve `message` hata kodlarına özel olarak tanımlanabilir.
-
+  - **axios**
+       Axios yapılandırmasının özel ayarlarını belirtir. Özel yapılandırmalarını buraya ekleyebilirsiniz.
 ---
 
 ### showConfirm Özelliği
@@ -221,6 +222,10 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
        : process.env.CSRF_TOKEN // CSRF token'ının otomatik algılanması
     },
     timeout: 30000, // İstek zaman aşımı (ms)
+    axios: {
+      withCredentials: true, // çapraz kökenli isteklerde kimlik bilgilerini gönderme özelliği
+      // diğer axios yapılandırmalarını buraya ekleyebilirsiniz.
+    },
     sweetalert2: true, // Sweetalert2 kullanımı
     disableNotifications: false, // True yapılırsa tüm bildirimleri devre dışı bırakır.(sweetalert ve console)
     preventRedirect: false, // Yönlendirme engelleme
