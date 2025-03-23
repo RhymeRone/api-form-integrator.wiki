@@ -55,6 +55,9 @@ Bu doküman, `ApiService` 'in güncellenmiş versiyonunun kullanımını, konfig
 - **disableNotifications:** 
   True yapılırsa tüm bildirimleri devre dışı bırakır.(sweetalert ve console)
 
+- **redirectTimer**
+  Yönlendirme süresi belirleyebilirsiniz
+
 ### Token ve Güvenlik Ayarları
 
 - **tokenKey**  
@@ -116,15 +119,17 @@ Bu doküman, `ApiService` 'in güncellenmiş versiyonunun kullanımını, konfig
     - `showConfirmButton`: Hata durumunda bildirim butonu gösterimi
     - `preventRedirect`: İstek durumunda yönlendirme engelleme
     - `redirect`: Başarılı yanıt sonrası yönlendirilecek sayfa (örn: `/dashboard`).  
+    - `redirectTimer`: Yönlendirme süresi belirleyebilirsiniz.
     - `message`: Gösterilecek başarı mesajı.
   - **errors:**  
     - `timer`: Hata durumunda bildirim süresi
     - `showConfirmButton`: Hata durumunda bildirim butonu gösterimi
     - `preventRedirect`: İstek durumunda yönlendirme engelleme
-    - `redirect`: Hata durumunda yönlendirme yapılacak URL (örn: `/login`).  
+    - `redirect`: Hata durumunda yönlendirme yapılacak URL (örn: `/login`). 
+    - `redirectTimer`: Yönlendirme süresi belirleyebilirsiniz. 
     - `message`: Genel hata mesajı.  
     - Hata kodlarına özel ayarlar (örn: `400`, `401`, `422`) 
-    - `redirect` ve `message` hata kodlarına özel olarak tanımlanabilir.
+    - `redirect`, `message` ve `redirectTimer` hata kodlarına özel olarak tanımlanabilir.
   - **axios**
        Axios yapılandırmasının özel ayarlarını belirtir. Özel yapılandırmalarını buraya ekleyebilirsiniz.
 ---
@@ -254,6 +259,7 @@ Aşağıda, örnek bir custom konfigürasyon verilmiştir:
         message: 'Bir hata oluştu', // Hata durumunda mesaj
         401: {
            redirect: '/login',
+           redirectTimer: 2000 // (Yönlendirme süresi ms)
            message: 'Yetkisiz erişim'
         },
         500: {
