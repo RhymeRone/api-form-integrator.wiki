@@ -63,6 +63,7 @@ Aşağıdaki örnekte, `FormFactory` kullanılarak basit bir giriş formu nasıl
         showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
         preventRedirect: false // İstek durumunda yönlendirme engelleme
         redirect: '/dashboard',
+        redirectTimer: 2000, (Yönlendirme süresi)
         message: 'Giriş başarılı!'
       },
       errors: {
@@ -70,7 +71,7 @@ Aşağıdaki örnekte, `FormFactory` kullanılarak basit bir giriş formu nasıl
         showConfirmButton: false, // Hata durumunda bildirim butonu gösterimi
         preventRedirect: false // İstek durumunda yönlendirme engelleme
         redirect: '/login',
-        401: { message: 'Yetkisiz işlem', redirect: '/dashboard' }
+        401: { message: 'Yetkisiz işlem', redirect: '/dashboard', redirectTimer: 2000, // (Yönlendirme süresi) }
       }
     }
   };
